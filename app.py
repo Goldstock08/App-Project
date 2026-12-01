@@ -13,7 +13,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from game import Game
-from pricing import STEPS_PER_SESSION, bs_greeks, session_year_fraction
+from pricing import STEPS_PER_SESSION, breakeven, bs_greeks, session_year_fraction
 
 st.set_page_config(page_title="0DTE Week", page_icon="📈", layout="wide")
 
@@ -344,12 +344,6 @@ def money(value: float) -> str:
     return f"{value:,.2f}"
 
 
-def breakeven(right: str, strike: float, premium: float) -> float:
-    if right == "call":
-        return strike + premium
-    return strike - premium
-
-
 def expiry_delta(right: str, spot: float, strike: float) -> float:
     """Payoff step. At the strike the step is drawn through one half."""
     if spot == strike:
@@ -518,7 +512,7 @@ def term_sheet() -> str:
         ("Delta", "price change if the stock moves by 1"),
         ("Gamma", "how fast delta changes"),
         ("Vega", "price change for one volatility point"),
-        ("Theta", "time decay over the next half-hour"),
+        ("Theta", "decay rate now, per half-hour; near 16:00 the next half-hour costs more"),
     )
     cells = "".join(f"<div><b>{name}</b> {meaning}</div>" for name, meaning in rows)
     return f'<div class="term-sheet"><div class="kicker">Terms</div><div class="grid">{cells}</div></div>'
@@ -571,7 +565,7 @@ _PAPER_CHART = {
 
 def show_chart(spec: dict, chart_key: str) -> None:
     """Draw a chart whose dataset names stay fixed when the points change."""
-    st.vega_lite_chart(spec, use_container_width=True, key=chart_key)
+    st.vega_lite_chart(spec, width="stretch", key=chart_key)
 
 
 def delta_cliff(
@@ -1033,8 +1027,8 @@ with st.sidebar:
         "so the option is fair before luck. Starting cash is 10,000, hypothetical."
     )
     monday_open = st.number_input("Monday open", min_value=0.01, value=100.0, step=1.0)
-    vol_pct = st.number_input("Volatility (% per year)", min_value=0.1, value=20.0, step=1.0)
-    rate_pct = st.number_input("Risk-free rate (% per year)", value=4.0, step=0.5)
+    vol_pct = st.number_input("Volatility (% per year)", min_value=1.0, max_value=200.0, value=20.0, step=1.0)
+    rate_pct = st.number_input("Risk-free rate (% per year)", min_value=-5.0, max_value=20.0, value=4.0, step=0.5)
     seed = st.number_input("Random seed", min_value=0, max_value=1_000_000_000, value=1, step=1)
     st.caption(
         "European, no dividend, constant volatility, no bid-ask, no overnight gap. "
@@ -1170,7 +1164,9 @@ with st.expander("Method and numbers"):
         "using the same volatility that set the premium, and Δt = 1/(252 × 13). "
         "At 16:00 a call pays max(S − K, 0) and a put pays max(K − S, 0). "
         "Cash left is the unspent bankroll plus units times that payoff. "
-        "Vega on the chart is per volatility point. Theta is per half-hour."
+        "Vega on the chart is per volatility point. Theta is the instantaneous rate times one half-hour, "
+        "a first-order estimate: at the money with 30 minutes left, the option actually loses "
+        "about twice that figure, because all of its time value is gone by 16:00."
     )
     if game.path:
         st.dataframe(path_frame(game), hide_index=True, width="stretch")

@@ -102,3 +102,44 @@ def test_five_sessions_end_the_week():
         "Friday",
     ]
     assert game.bankroll > 0
+
+
+def _settle_many(right: str, seeds: int, spot=100.0, sigma=0.20, rate=0.04):
+    """Play one all-in session per seed. Returns (premium, list of payoffs)."""
+    payoffs = []
+    premium = None
+    for seed in range(seeds):
+        game = Game(spot, sigma, rate, seed=seed)
+        _play_day(game, right, 1.0)
+        premium = game.history[-1].premium
+        payoffs.append(game.history[-1].payoff)
+    return premium, np.array(payoffs)
+
+
+@pytest.mark.parametrize("right", ["call", "put"])
+def test_engine_is_a_fair_game_before_luck(right):
+    # Risk-neutral pricing identity: under the same r and sigma that drive the path,
+    # E[e^(-rT) * payoff] equals the Black-Scholes premium. Monte Carlo through the
+    # game engine itself (5,000 fixed seeds, so the result is reproducible). Tolerance:
+    # 4 standard errors of the sample mean. This checks the drift, the clock and the
+    # settlement together; it cannot detect an error smaller than about 4 SE.
+    rate = 0.04
+    premium, payoffs = _settle_many(right, 5000, rate=rate)
+    discounted = np.exp(-rate / 252) * payoffs
+    se = discounted.std(ddof=1) / np.sqrt(len(discounted))
+    assert abs(discounted.mean() - premium) < 4 * se
+
+
+def test_call_finishes_in_the_money_with_probability_n_d2():
+    # Independent formula: under the risk-neutral path, P(S_T > K) = N(d2).
+    # An at-the-money all-in call keeps the bankroll only on those days.
+    from math import log
+
+    from pricing import norm_cdf
+
+    spot, sigma, rate, T = 100.0, 0.20, 0.04, 1 / 252
+    d2 = (log(spot / spot) + (rate - 0.5 * sigma**2) * T) / (sigma * sqrt(T))
+    _, payoffs = _settle_many("call", 5000, spot, sigma, rate)
+    share = (payoffs > 0).mean()
+    se = sqrt(norm_cdf(d2) * (1 - norm_cdf(d2)) / len(payoffs))
+    assert abs(share - norm_cdf(d2)) < 4 * se

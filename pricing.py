@@ -62,6 +62,21 @@ def intrinsic(right: str, S: float, K: float) -> float:
     raise ValueError("right must be 'call' or 'put'")
 
 
+def breakeven(right: str, strike: float, premium: float) -> float:
+    """Spot at expiry where the payoff equals the premium paid. Units: same as strike.
+
+    Call: strike + premium. Put: strike - premium. Per one option, before any
+    interest on the premium (the game holds it for at most one session).
+    """
+    if strike <= 0 or premium < 0:
+        raise ValueError("strike must be positive and premium cannot be negative")
+    if right == "call":
+        return strike + premium
+    if right == "put":
+        return strike - premium
+    raise ValueError("right must be 'call' or 'put'")
+
+
 def option_price(right: str, S: float, K: float, r: float, sigma: float, T: float) -> float:
     """Black-Scholes price, or intrinsic value when no time is left."""
     if T < 0:

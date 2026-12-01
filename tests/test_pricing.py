@@ -115,3 +115,40 @@ def test_call_delta_exceeds_put_delta_by_one():
     assert call["delta"] - put["delta"] == pytest.approx(1, abs=1e-12)
     assert call["gamma"] == pytest.approx(put["gamma"], abs=1e-12)
     assert call["vega"] == pytest.approx(put["vega"], abs=1e-12)
+
+
+def test_breakeven_matches_class_example():
+    # Class worked example (Ch. 10 slides, S0 = 400, K = 405): call premium 17.65 ->
+    # breakeven 422.65; put premium 20 -> breakeven 385. Hand calculation: K +/- premium.
+    from pricing import breakeven
+
+    assert breakeven("call", 405.0, 17.65) == pytest.approx(422.65)
+    assert breakeven("put", 405.0, 20.0) == pytest.approx(385.0)
+    # At the breakeven the expiry payoff equals the premium, so profit is zero.
+    assert intrinsic("call", 422.65, 405.0) - 17.65 == pytest.approx(0, abs=1e-9)
+    assert intrinsic("put", 385.0, 405.0) - 20.0 == pytest.approx(0, abs=1e-9)
+    with pytest.raises(ValueError):
+        breakeven("straddle", 405.0, 17.65)
+    with pytest.raises(ValueError):
+        breakeven("call", 405.0, -1.0)
+
+
+def test_theta_per_step_is_only_a_first_order_estimate():
+    # What theta times one half-hour can and cannot tell you. Early in the session it is
+    # close to the actual repricing over the next step (spot unchanged); in the last
+    # half-hour at the money the option loses all of its time value, about twice theta * dt,
+    # because the price is proportional to sqrt(T) and its slope is steepest at T -> 0.
+    dt = session_year_fraction(1)
+    spot = strike = 100.0
+    rate, sigma = 0.04, 0.20
+
+    def step_decay(steps_left):
+        now = option_price("call", spot, strike, rate, sigma, session_year_fraction(steps_left))
+        later = option_price("call", spot, strike, rate, sigma, session_year_fraction(steps_left - 1))
+        return later - now
+
+    def theta_dt(steps_left):
+        return bs_greeks(spot, strike, rate, sigma, session_year_fraction(steps_left), "call")["theta"] * dt
+
+    assert step_decay(13) == pytest.approx(theta_dt(13), rel=0.03)
+    assert step_decay(1) / theta_dt(1) == pytest.approx(2.0, rel=0.01)
