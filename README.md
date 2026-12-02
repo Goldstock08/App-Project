@@ -71,9 +71,9 @@ The path is a scenario, not an observed price. Volatility is constant, so there 
 | Name | GitHub username | Main contributions |
 |---|---|---|
 | Curtis Roberts | | |
-| Koby Goldstein | | |
+| Koby Goldstein | Goldstock08 | Test that at-the-money gamma, theta and vega scale with √(time left) through the session, plus the vega = S²σT·Γ identity; readability fixes on the paper sections and taller, uncrowded charts |
 | Tristan Jones | | Review fixes: breakeven moved to `pricing.py` with a class-example test; fair-game and N(d2) Monte Carlo tests; theta labeling; input bounds |
-| Grant Hemingway | | |
+| Grant Hemingway | | Developed and executed main idea for app|
 
 ---
 
