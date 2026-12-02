@@ -152,3 +152,31 @@ def test_theta_per_step_is_only_a_first_order_estimate():
 
     assert step_decay(13) == pytest.approx(theta_dt(13), rel=0.03)
     assert step_decay(1) / theta_dt(1) == pytest.approx(2.0, rel=0.01)
+
+
+def test_greeks_scale_with_time_left_at_the_money():
+    # At the money, gamma and theta grow like 1/sqrt(T) and vega shrinks like sqrt(T) (Hull, Ch. 19).
+    # 09:30 -> 15:30 cuts T by 13, so expect ratios of sqrt(13) and 1/sqrt(13).
+    spot = strike = 100.0
+    rate, sigma = 0.04, 0.20
+    open_ = bs_greeks(spot, strike, rate, sigma, session_year_fraction(13), "call")
+    last = bs_greeks(spot, strike, rate, sigma, session_year_fraction(1), "call")
+    root13 = 13 ** 0.5
+
+    assert last["gamma"] / open_["gamma"] == pytest.approx(root13, rel=0.01)
+    assert last["vega"] / open_["vega"] == pytest.approx(1 / root13, rel=0.01)
+
+    # Theta checked at r = 0: the r*K term doesn't scale with time and is off by about 2% at r = 4%.
+    theta_open = bs_greeks(spot, strike, 0.0, sigma, session_year_fraction(13), "call")["theta"]
+    theta_last = bs_greeks(spot, strike, 0.0, sigma, session_year_fraction(1), "call")["theta"]
+    assert theta_last / theta_open == pytest.approx(root13, rel=0.01)
+
+    # Hand formula for at-the-money gamma
+    T = session_year_fraction(13)
+    assert open_["gamma"] == pytest.approx(1 / (spot * sigma * (2 * 3.141592653589793 * T) ** 0.5), rel=0.01)
+
+    # Identity: vega = S^2 * sigma * T * gamma
+    for steps_left in (13, 7, 1):
+        T = session_year_fraction(steps_left)
+        g = bs_greeks(spot, strike, rate, sigma, T, "put")
+        assert g["vega"] == pytest.approx(spot**2 * sigma * T * g["gamma"], rel=1e-9)

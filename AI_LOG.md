@@ -12,6 +12,8 @@ to explain at the demo.
 | 2026-10-20 | (name) | GitHub Copilot, Auto | Explain pricing.py and the tests | Nothing changed | Read the code and ran pytest |
 | 2026-12-01 | Tristan Jones | Claude (Cowork), Anthropic, claude-opus-5-5 | Review the app against RUBRIC.md, find numbers that are wrong or untested, and fix them | Kept: `breakeven` moved to `pricing.py`; new tests for breakeven, theta per step, fair game and N(d2); theta wording; vol and rate bounds; `width="stretch"` replacing a deprecated argument. Changed nothing in the game logic | Ran pytest (21 passed); planted two bugs in `game.py` (wrong step length, extra drift) and the new tests failed; played a full day in Streamlit AppTest with no exceptions; checked theta vs one-step repricing by hand |
 
+Write a test of how the Greeks change through the day; fix faint text and squashed charts | Kept the test, moving the theta check to r = 0 after it failed by 2% (the r·K term); kept the CSS and chart-sizing fixes in app.py, no game or pricing logic changed | Ran pytest (22 passed); broke the gamma and vega formulas on purpose and the test failed; compared screenshots of the app before and after
+
 ## 2. Critic review
 Run the critic agent in a **new chat session**, before each milestone and before the demo. Log every
 finding, including the ones you decide not to fix, and say why. Check each finding yourself: a

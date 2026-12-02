@@ -69,9 +69,43 @@ _DESK_CSS = """
     [data-testid="stSidebar"] h3,
     [data-testid="stSidebar"] label,
     [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] span {
+    [data-testid="stSidebar"] span:not([data-testid="stIconMaterial"]) {
       color: #2a241c;
       font-family: "Kalam", "Comic Sans MS", cursive;
+    }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    div[data-testid="stColumn"]:has(.term-sheet) [data-testid="stCaptionContainer"],
+    div[data-testid="stVerticalBlock"]:has(.week-report) [data-testid="stCaptionContainer"],
+    div[data-testid="stColumn"]:has(.sheet-graph) [data-testid="stCaptionContainer"],
+    div[data-testid="stVerticalBlock"]:has(.greek-page) [data-testid="stCaptionContainer"],
+    div[data-testid="stHorizontalBlock"]:has(.week) [data-testid="stCaptionContainer"] {
+      opacity: 1 !important;
+    }
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] h3,
+    div[data-testid="stColumn"]:has(.term-sheet) [data-testid="stMarkdown"] p,
+    div[data-testid="stColumn"]:has(.term-sheet) [data-testid="stCaptionContainer"] p,
+    div[data-testid="stColumn"]:has(.term-sheet) [data-testid="stWidgetLabel"] p,
+    .week-report p,
+    .week-report .dayline {
+      text-shadow: 0 0 2px #f7f4ee, 0 0 3px #f7f4ee, 0 0 4px #f7f4ee;
+    }
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+      color: #2a241c !important;
+      font-size: 0.95rem;
+    }
+    [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] {
+      background: #1a3a78 !important;
+      border: 2px solid #1a3a78 !important;
+    }
+    [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"] p {
+      color: #f7f1e4 !important;
+      font-weight: 700;
+      text-shadow: none;
+    }
+    [data-testid="stSidebar"] button[data-testid="stBaseButton-secondary"]:hover {
+      background: #24498f !important;
     }
     [data-testid="stSidebar"] input {
       background: rgba(255, 252, 245, 0.82);
@@ -152,7 +186,8 @@ _DESK_CSS = """
     div[data-testid="stHorizontalBlock"]:has(.week) [data-testid="stCaptionContainer"] p,
     [data-testid="stExpander"] summary,
     [data-testid="stExpander"] p {
-      color: #3a3228 !important;
+      color: #2a1f14 !important;
+      font-weight: 700;
       font-family: "Kalam", "Comic Sans MS", cursive;
     }
     div[data-testid="stColumn"]:has(.term-sheet) [data-testid="stMarkdown"] p {
@@ -265,27 +300,26 @@ _DESK_CSS = """
       color: #2a241c !important;
       font-family: "Kalam", "Comic Sans MS", cursive !important;
     }
-    button[data-testid="stBaseButton-segmented_control"] {
+    button[data-variant="segmented_control"] {
       background: #fffdf8 !important;
       border: 2px solid #3a3228 !important;
       box-shadow: none !important;
     }
-    button[data-testid="stBaseButton-segmented_control"] p {
+    button[data-variant="segmented_control"] p {
       color: #1a2744 !important;
       font-family: "Kalam", "Comic Sans MS", cursive !important;
       font-weight: 700 !important;
+      text-shadow: none !important;
     }
-    button[data-testid="stBaseButton-segmented_control"]:hover {
+    button[data-variant="segmented_control"]:hover {
       background: #efe2c4 !important;
     }
-    button[data-testid="stBaseButton-segmented_controlActive"] {
+    button[data-variant="segmented_control"][aria-checked="true"] {
       background: #1a3a78 !important;
       border: 2px solid #1a3a78 !important;
     }
-    button[data-testid="stBaseButton-segmented_controlActive"] p {
+    button[data-variant="segmented_control"][aria-checked="true"] p {
       color: #f7f1e4 !important;
-      font-family: "Kalam", "Comic Sans MS", cursive !important;
-      font-weight: 700 !important;
     }
     .stApp:has(.week-report)::before {
       content: "";
@@ -533,10 +567,10 @@ def fit_page(viewport_height: int) -> tuple[int, int]:
     header, the week strip, the status line, the captions, and a collapsed
     method section. The spot row gets a bit more than half of what remains.
     """
-    reserved = 490
-    room = max(320, int(viewport_height) - reserved)
-    spot = max(180, int(room * 0.56))
-    greek = max(140, room - spot)
+    reserved = 430
+    room = max(420, int(viewport_height) - reserved)
+    spot = max(210, int(room * 0.5))
+    greek = max(210, room - spot)
     return spot, greek
 
 
@@ -636,13 +670,13 @@ def spot_chart(
                         "field": "Clock",
                         "type": "nominal",
                         "sort": None,
-                        "axis": {"title": None},
+                        "axis": {"title": None, "labelAngle": 0, "labelOverlap": "parity", "labelSeparation": 10, "labelPadding": 4},
                     },
                     "y": {
                         "field": "Spot",
                         "type": "quantitative",
                         "title": "Spot",
-                        "scale": {"zero": False, "padding": 30},
+                        "scale": {"zero": False, "padding": 10},
                     },
                     "tooltip": [
                         {"field": "Clock", "type": "nominal"},
@@ -754,7 +788,7 @@ def greek_chart(frame: pd.DataFrame, height: int) -> dict:
                         "field": "Clock",
                         "type": "nominal",
                         "sort": None,
-                        "axis": {"title": None},
+                        "axis": {"title": None, "labelAngle": 0, "labelOverlap": "parity", "labelSeparation": 10, "labelPadding": 4},
                     },
                     "y": {
                         "field": "Versus open",
@@ -769,7 +803,7 @@ def greek_chart(frame: pd.DataFrame, height: int) -> dict:
                             "domain": ["Delta", "Gamma", "Theta", "Vega"],
                             "range": ["#1a3a78", "#6a3b12", "#9b2d28", "#1f6b3a"],
                         },
-                        "legend": {"orient": "bottom", "title": None, "direction": "horizontal"},
+                        "legend": {"orient": "top", "title": None, "direction": "horizontal"},
                     },
                     "tooltip": [
                         {"field": "Greek", "type": "nominal"},
@@ -1139,8 +1173,7 @@ with stage:
     with st.container(border=True):
         st.markdown('<div class="greek-page"></div>', unsafe_allow_html=True)
         st.caption(
-            "Delta, gamma, vega, and theta on one scale: each divided by its 09:30 value. "
-            "1.00 means unchanged. The dashed line is 1.00. Lines stop at 15:30, when the quote ends."
+            "Greeks versus 09:30 (dashed line = 1.00, unchanged). The quote ends at 15:30."
         )
         if not greek_data.empty:
             show_chart(greek_chart(greek_data, greek_height), "greek_chart")
